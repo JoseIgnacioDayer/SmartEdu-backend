@@ -1,0 +1,481 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model administrador {
+  usuario_id String  @id @db.Uuid
+  usuario    usuario @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model archivo_documento {
+  id                     String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversacion_id        String                 @db.Uuid
+  titulo                 String                 @db.VarChar(255)
+  tamanio_mb             Int
+  texto_extraido         String?
+  origen                 String                 @db.VarChar(100)
+  storage_key            String?                @db.VarChar(255)
+  external_id_drive      String?                @db.VarChar(255)
+  conversacion_resumidor conversacion_resumidor @relation(fields: [conversacion_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model ayuda_pregunta {
+  participante_partida_id String               @db.Uuid
+  pregunta_partida_id     String               @db.Uuid
+  plantilla_ayuda_id      String               @db.Uuid
+  participante_partida    participante_partida @relation(fields: [participante_partida_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  plantilla_ayuda         plantilla_ayuda      @relation(fields: [plantilla_ayuda_id], references: [id], onUpdate: NoAction)
+  pregunta_partida        pregunta_partida     @relation(fields: [pregunta_partida_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([participante_partida_id, pregunta_partida_id, plantilla_ayuda_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model compra_tienda {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  estudiante_id      String          @db.Uuid
+  plantilla_ayuda_id String          @db.Uuid
+  fecha_compra       DateTime        @default(now()) @db.Timestamptz(6)
+  cantidad           Int
+  estudiante         estudiante      @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+  plantilla_ayuda    plantilla_ayuda @relation(fields: [plantilla_ayuda_id], references: [id], onUpdate: NoAction)
+}
+
+model configuracion_examen {
+  id                     String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversacion_id        String                 @unique @db.Uuid
+  tiempo_limite_minutos  Int
+  fecha_inicio           DateTime?              @db.Timestamptz(6)
+  fecha_fin              DateTime?              @db.Timestamptz(6)
+  puntaje                Decimal?               @db.Decimal(5, 2)
+  finalizado             Boolean                @default(false)
+  conversacion_resumidor conversacion_resumidor @relation(fields: [conversacion_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model conversacion_resumidor {
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  estudiante_id        String                @db.Uuid
+  titulo               String                @db.VarChar(255)
+  fecha_creacion       DateTime              @default(now()) @db.Timestamptz(6)
+  modo                 modo_interaccion
+  dificultad_actual    dificultad
+  archivo_documento    archivo_documento[]
+  configuracion_examen configuracion_examen?
+  estudiante           estudiante            @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+  mensaje_resumidor    mensaje_resumidor[]
+
+  @@index([estudiante_id], map: "idx_conversacion_estudiante")
+}
+
+model diagnostico_inicial {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roadmap_id       String   @unique @db.Uuid
+  fecha            DateTime @default(now()) @db.Timestamptz(6)
+  nivel_resultante String   @db.VarChar(100)
+  puntaje_obtenido Decimal  @db.Decimal(5, 2)
+  roadmap          roadmap  @relation(fields: [roadmap_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model estudiante {
+  usuario_id                    String                        @id @db.Uuid
+  puntos_xp                     Int                           @default(0)
+  puntos_canjeables             Int                           @default(0)
+  nivel                         Int                           @default(1)
+  documentos_subidos_mes_actual Int                           @default(0)
+  puntos_mmr                    Int                           @default(1000)
+  racha_victorias               Int                           @default(0)
+  racha_maxima                  Int                           @default(0)
+  partidas_ganadas              Int                           @default(0)
+  partidas_jugadas              Int                           @default(0)
+  compra_tienda                 compra_tienda[]
+  conversacion_resumidor        conversacion_resumidor[]
+  usuario                       usuario                       @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  inventario_ayuda_estudiante   inventario_ayuda_estudiante[]
+  materia                       materia[]
+  micro_objetivo_diario         micro_objetivo_diario[]
+  participante_partida          participante_partida[]
+  reporte_pregunta              reporte_pregunta[]
+  roadmap                       roadmap[]
+  suscripcion                   suscripcion[]
+  unidad_cognitiva              unidad_cognitiva[]
+  voto_pregunta                 voto_pregunta[]
+}
+
+model evaluacion_nodo_roadmap {
+  id                             String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nodo_roadmap_id                String                     @unique @db.Uuid
+  calificacion_minima_aprobacion Decimal                    @db.Decimal(5, 2)
+  calificacion_obtenida          Decimal?                   @db.Decimal(5, 2)
+  aprobado                       Boolean                    @default(false)
+  nodo_roadmap                   nodo_roadmap               @relation(fields: [nodo_roadmap_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  pregunta_evaluacion_nodo       pregunta_evaluacion_nodo[]
+}
+
+model intento_respuesta {
+  id                       String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pregunta_evaluacion_id   String                   @db.Uuid
+  numero_intento           Int
+  respuesta_estudiante     String
+  estado_pregunta          estado_pregunta          @default(PENDIENTE)
+  feedback_ia              String?
+  fecha_respuesta          DateTime                 @default(now()) @db.Timestamptz(6)
+  pregunta_evaluacion_nodo pregunta_evaluacion_nodo @relation(fields: [pregunta_evaluacion_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model inventario_ayuda_estudiante {
+  estudiante_id      String          @db.Uuid
+  plantilla_ayuda_id String          @db.Uuid
+  cantidad           Int             @default(0)
+  estudiante         estudiante      @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+  plantilla_ayuda    plantilla_ayuda @relation(fields: [plantilla_ayuda_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([estudiante_id, plantilla_ayuda_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model jerarquia_nodos {
+  id_padre                                            String       @db.Uuid
+  id_hijo                                             String       @db.Uuid
+  nodo_roadmap_jerarquia_nodos_id_hijoTonodo_roadmap  nodo_roadmap @relation("jerarquia_nodos_id_hijoTonodo_roadmap", fields: [id_hijo], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  nodo_roadmap_jerarquia_nodos_id_padreTonodo_roadmap nodo_roadmap @relation("jerarquia_nodos_id_padreTonodo_roadmap", fields: [id_padre], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([id_padre, id_hijo])
+}
+
+model materia {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  estudiante_id   String            @db.Uuid
+  nombre          String            @db.VarChar(150)
+  descripcion     String?
+  estudiante      estudiante        @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+  pregunta_trivia pregunta_trivia[]
+  roadmap         roadmap[]
+
+  @@index([estudiante_id], map: "idx_materia_estudiante")
+}
+
+model mensaje_resumidor {
+  id                     String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversacion_id        String                 @db.Uuid
+  contenido_enunciado    String
+  fecha_envio            DateTime               @default(now()) @db.Timestamptz(6)
+  rol                    rol_emisor
+  tipo                   tipo_mensaje           @default(NORMAL)
+  conversacion_resumidor conversacion_resumidor @relation(fields: [conversacion_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  pregunta               pregunta[]
+
+  @@index([conversacion_id], map: "idx_mensaje_conversacion")
+}
+
+model micro_objetivo_diario {
+  id                    String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  estudiante_id         String             @db.Uuid
+  plantilla_objetivo_id String             @db.Uuid
+  fecha                 DateTime           @default(dbgenerated("CURRENT_DATE")) @db.Date
+  progreso_actual       Int                @default(0)
+  completado            Boolean            @default(false)
+  estudiante            estudiante         @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+  plantilla_objetivo    plantilla_objetivo @relation(fields: [plantilla_objetivo_id], references: [id], onUpdate: NoAction)
+
+  @@index([estudiante_id, fecha], map: "idx_micro_objetivo_estudiante_fecha")
+}
+
+model nodo_roadmap {
+  id                                                     String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roadmap_id                                             String                   @db.Uuid
+  unidad_cognitiva_id                                    String?                  @db.Uuid
+  titulo                                                 String                   @db.VarChar(200)
+  descripcion                                            String?
+  orden                                                  Int
+  estado                                                 estado_nodo              @default(BLOQUEADO)
+  es_refuerzo                                            Boolean                  @default(false)
+  evaluacion_nodo_roadmap                                evaluacion_nodo_roadmap?
+  jerarquia_nodos_jerarquia_nodos_id_hijoTonodo_roadmap  jerarquia_nodos[]        @relation("jerarquia_nodos_id_hijoTonodo_roadmap")
+  jerarquia_nodos_jerarquia_nodos_id_padreTonodo_roadmap jerarquia_nodos[]        @relation("jerarquia_nodos_id_padreTonodo_roadmap")
+  roadmap                                                roadmap                  @relation(fields: [roadmap_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  unidad_cognitiva                                       unidad_cognitiva?        @relation(fields: [unidad_cognitiva_id], references: [id], onUpdate: NoAction)
+  recurso_recomendado                                    recurso_recomendado[]
+
+  @@index([roadmap_id, orden], map: "idx_nodo_roadmap")
+}
+
+model participante_partida {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partida_id       String             @db.Uuid
+  estudiante_id    String             @db.Uuid
+  puntaje_obtenido Int                @default(0)
+  xp_ganado        Int                @default(0)
+  mmr_antes        Int
+  mmr_despues      Int?
+  es_ganador       Boolean            @default(false)
+  ayuda_pregunta   ayuda_pregunta[]
+  estudiante       estudiante         @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+  partida_trivia   partida_trivia     @relation(fields: [partida_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  respuesta_trivia respuesta_trivia[]
+
+  @@unique([partida_id, estudiante_id])
+  @@index([estudiante_id], map: "idx_participante_estudiante")
+  @@index([partida_id], map: "idx_participante_partida")
+}
+
+model partida_trivia {
+  id                   String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mmr_promedio         Decimal                @db.Decimal(8, 2)
+  fecha_partida        DateTime               @default(now()) @db.Timestamptz(6)
+  fecha_expiracion     DateTime?              @db.Timestamptz(6)
+  estado               estado_partida         @default(BUSCANDO)
+  participante_partida participante_partida[]
+  pregunta_partida     pregunta_partida[]
+}
+
+model plan_cuenta {
+  id                        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre_plan               String        @unique @db.VarChar(100)
+  limite_documentos_mensual Int
+  activo                    Boolean       @default(true)
+  precio                    Decimal       @default(0.00) @db.Decimal(10, 2)
+  suscripcion               suscripcion[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model plantilla_ayuda {
+  id                          String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  codigo                      codigo_ayuda                  @unique
+  nombre                      String                        @db.VarChar(100)
+  descripcion                 String?
+  costo                       Int
+  ayuda_pregunta              ayuda_pregunta[]
+  compra_tienda               compra_tienda[]
+  inventario_ayuda_estudiante inventario_ayuda_estudiante[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model plantilla_objetivo {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  codigo                String                  @unique @db.VarChar(50)
+  plantilla_texto       String
+  meta                  Int
+  xp                    Int                     @default(0)
+  modulo                tipo_modulo
+  activo                Boolean                 @default(true)
+  micro_objetivo_diario micro_objetivo_diario[]
+}
+
+model pregunta {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mensaje_id        String            @db.Uuid
+  tipo              tipo_pregunta
+  tema_asociado     String?           @db.VarChar(200)
+  opciones          Json?
+  estado_pregunta   estado_pregunta   @default(PENDIENTE)
+  mensaje_resumidor mensaje_resumidor @relation(fields: [mensaje_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model pregunta_evaluacion_nodo {
+  id                      String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  evaluacion_nodo_id      String                  @db.Uuid
+  pregunta                String
+  intento_respuesta       intento_respuesta[]
+  evaluacion_nodo_roadmap evaluacion_nodo_roadmap @relation(fields: [evaluacion_nodo_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model pregunta_partida {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  partida_id         String             @db.Uuid
+  pregunta_trivia_id String             @db.Uuid
+  ayuda_pregunta     ayuda_pregunta[]
+  partida_trivia     partida_trivia     @relation(fields: [partida_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  pregunta_trivia    pregunta_trivia    @relation(fields: [pregunta_trivia_id], references: [id], onUpdate: NoAction)
+  respuesta_trivia   respuesta_trivia[]
+
+  @@unique([partida_id, pregunta_trivia_id])
+}
+
+model pregunta_trivia {
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  materia_id         String             @db.Uuid
+  enunciado          String
+  opciones           Json
+  respuesta_correcta String             @db.Char(1)
+  generado_por       rol_emisor
+  aprobada           Boolean            @default(false)
+  pregunta_partida   pregunta_partida[]
+  materia            materia            @relation(fields: [materia_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  reporte_pregunta   reporte_pregunta[]
+  voto_pregunta      voto_pregunta[]
+
+  @@index([materia_id], map: "idx_pregunta_trivia_materia")
+}
+
+model recurso_recomendado {
+  id              String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nodo_roadmap_id String       @db.Uuid
+  tipo            tipo_recurso
+  url             String
+  titulo          String       @db.VarChar(255)
+  nodo_roadmap    nodo_roadmap @relation(fields: [nodo_roadmap_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model reporte_pregunta {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  estudiante_id      String          @db.Uuid
+  pregunta_trivia_id String          @db.Uuid
+  motivo             String          @db.VarChar(150)
+  comentario         String?
+  estado             String          @default("PENDIENTE") @db.VarChar(50)
+  estudiante         estudiante      @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+  pregunta_trivia    pregunta_trivia @relation(fields: [pregunta_trivia_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([pregunta_trivia_id], map: "idx_reporte_pregunta_trivia")
+}
+
+model respuesta_trivia {
+  participante_partida_id String               @db.Uuid
+  pregunta_partida_id     String               @db.Uuid
+  respuesta               String?              @db.Char(1)
+  fecha_inicio_respuesta  DateTime             @default(now()) @db.Timestamptz(6)
+  tiempo_respuesta_seg    Int?
+  participante_partida    participante_partida @relation(fields: [participante_partida_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  pregunta_partida        pregunta_partida     @relation(fields: [pregunta_partida_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([participante_partida_id, pregunta_partida_id])
+}
+
+model roadmap {
+  id                         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  estudiante_id              String               @db.Uuid
+  materia_id                 String               @db.Uuid
+  titulo                     String               @db.VarChar(200)
+  dificultad                 dificultad
+  fecha_creacion             DateTime             @default(now()) @db.Timestamptz(6)
+  activo                     Boolean              @default(true)
+  fecha_ultima_recalibracion DateTime?            @db.Timestamptz(6)
+  diagnostico_inicial        diagnostico_inicial?
+  nodo_roadmap               nodo_roadmap[]
+  estudiante                 estudiante           @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+  materia                    materia              @relation(fields: [materia_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([estudiante_id], map: "idx_roadmap_estudiante")
+  @@index([materia_id], map: "idx_roadmap_materia")
+}
+
+model suscripcion {
+  id_suscripcion    String      @id @db.VarChar(150)
+  estudiante_id     String      @db.Uuid
+  plan_cuenta_id    String      @db.Uuid
+  fecha_inicio      DateTime    @default(now()) @db.Timestamptz(6)
+  fecha_vencimiento DateTime?   @db.Timestamptz(6)
+  estado            String      @db.VarChar(50)
+  estudiante        estudiante  @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+  plan_cuenta       plan_cuenta @relation(fields: [plan_cuenta_id], references: [id], onUpdate: NoAction)
+
+  @@index([estudiante_id], map: "idx_suscripcion_estudiante")
+}
+
+model unidad_cognitiva {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  estudiante_id     String         @db.Uuid
+  tema              String         @db.VarChar(200)
+  cantidad_aciertos Int            @default(0)
+  cantidad_fallos   Int            @default(0)
+  nodo_roadmap      nodo_roadmap[]
+  estudiante        estudiante     @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model usuario {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre_usuario String         @unique @db.VarChar(100)
+  nombre         String         @db.VarChar(150)
+  mail           String         @unique @db.VarChar(255)
+  contrasenia    String         @db.VarChar(255)
+  edad           Int?
+  provincia      String?        @db.VarChar(100)
+  administrador  administrador?
+  estudiante     estudiante?
+}
+
+model voto_pregunta {
+  estudiante_id      String          @db.Uuid
+  pregunta_trivia_id String          @db.Uuid
+  aprobado           Boolean
+  estudiante         estudiante      @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
+  pregunta_trivia    pregunta_trivia @relation(fields: [pregunta_trivia_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([estudiante_id, pregunta_trivia_id])
+}
+
+enum codigo_ayuda {
+  TIEMPO_EXTRA
+  CINCUENTA_CINCUENTA @map("50_50")
+  OTRO_INTENTO
+}
+
+enum dificultad {
+  INFANTIL
+  ADOLESCENTE
+  UNIVERSITARIO
+  PROFESIONAL
+}
+
+enum estado_nodo {
+  BLOQUEADO
+  PENDIENTE
+  APROBADO
+  NO_APROBADO
+}
+
+enum estado_partida {
+  BUSCANDO
+  EN_PROGRESO
+  FINALIZADA
+}
+
+enum estado_pregunta {
+  PENDIENTE
+  CORRECTA
+  INCORRECTA
+}
+
+enum modo_interaccion {
+  PRACTICA
+  TUTORSOCRATICO
+  EXAMEN
+}
+
+enum rol_emisor {
+  USUARIO
+  IA
+}
+
+enum tipo_mensaje {
+  NORMAL
+  ENUNCIADO_PREGUNTA
+  PISTA
+  RESPUESTA_USUARIO
+  EXPLICACION_IA
+  PREGUNTA_GUIA_SOCRAT
+}
+
+enum tipo_modulo {
+  ROADMAP
+  RESUMIDOR
+  GENERAL
+}
+
+enum tipo_pregunta {
+  MULTIPLE_CHOICE
+  DESARROLLO_ABIERTA
+}
+
+enum tipo_recurso {
+  VIDEO
+  LECTURA
+  EJERCICIO
+}

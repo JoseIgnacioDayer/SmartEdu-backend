@@ -1,0 +1,42 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: smartedu_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: smartedu_dev_password
+      POSTGRES_DB: smartedu_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d smartedu_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: smartedu_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      # Dentro de Docker el host de la BD es el nombre del servicio ("db"), no "localhost"
+      DATABASE_URL: "postgresql://postgres:smartedu_dev_password@db:5432/smartedu_db?schema=public"
+      JWT_SECRET: "smartedu_super_secret_key_2026"
+      PYTHON_AI_URL: "http://host.docker.internal:8000"
+    volumes:
+      # Sincroniza tus cambios locales en tiempo real dentro del contenedor
+      - ./src:/app/src
+      - ./prisma:/app/prisma
+      - ./uploads:/app/uploads
+
+volumes:
+  postgres_data:
