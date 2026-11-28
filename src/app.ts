@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { prisma } from './config/db';
 import { errorHandler } from './middlewares/error.middleware';
+import authRoutes from './modules/auth/auth.routes';
 
 const app = express();
 
@@ -10,7 +11,6 @@ app.use(helmet());
 app.use(cors());
 app.use(express.json());
 
-// Ruta de verificación de salud (API + PostgreSQL)
 app.get('/api/health', async (_req, res) => {
   const planesCount = await prisma.plan_cuenta.count();
   res.json({
@@ -21,8 +21,7 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
-// Aquí iremos montando los módulos:
-// app.use('/api/auth', authRoutes);
+app.use('/api/auth', authRoutes);
 
 app.use(errorHandler);
 
