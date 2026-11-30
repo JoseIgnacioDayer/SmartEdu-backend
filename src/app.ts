@@ -1,15 +1,30 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import { prisma } from './config/db';
+import { env } from './config/env';
 import { errorHandler } from './middlewares/error.middleware';
 import authRoutes from './modules/auth/auth.routes';
 
 const app = express();
 
 app.use(helmet());
-app.use(cors());
-app.use(express.json());
+app.use(
+  cors({
+    origin: env.isProduction ? env.FRONTEND_URL : '*',
+  })
+);
+app.use(express.json({ limit: '2mb' }));
+
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, message: 'Demasiados intentos. Probá de nuevo en 15 minutos.' },
+});
 
 app.get('/api/health', async (_req, res) => {
   const planesCount = await prisma.plan_cuenta.count();
@@ -21,7 +36,7 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
-app.use('/api/auth', authRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
 
 app.use(errorHandler);
 

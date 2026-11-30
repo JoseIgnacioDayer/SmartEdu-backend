@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env';
 
 export interface AuthPayload {
   userId: string;
@@ -23,8 +24,7 @@ export const verifyToken = (req: Request, res: Response, next: NextFunction) => 
 
   const token = authHeader.split(' ')[1];
   try {
-    const secret = process.env.JWT_SECRET || 'smartedu_super_secret_key_2026';
-    const decoded = jwt.verify(token, secret) as AuthPayload;
+    const decoded = jwt.verify(token, env.JWT_SECRET) as AuthPayload;
     req.user = decoded;
     next();
   } catch {

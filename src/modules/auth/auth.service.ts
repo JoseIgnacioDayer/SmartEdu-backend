@@ -3,6 +3,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { prisma } from '../../config/db';
 import { AuthPayload } from '../../middlewares/auth.middleware';
+import { env } from '../../config/env';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'smartedu_super_secret_key_2026';
 
@@ -66,7 +67,7 @@ export class AuthService {
     });
 
     const payload: AuthPayload = { userId: nuevoUsuario.id, rol: 'ESTUDIANTE' };
-    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign(payload, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN as any });
 
     return {
       token,
@@ -104,7 +105,7 @@ export class AuthService {
 
     const rol = user.administrador ? 'ADMINISTRADOR' : 'ESTUDIANTE';
     const payload: AuthPayload = { userId: user.id, rol };
-    const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign(payload, env.JWT_SECRET, { expiresIn: env.JWT_EXPIRES_IN as any });
 
     return {
       token,
