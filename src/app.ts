@@ -12,6 +12,7 @@ import suscripcionesRoutes from './modules/suscripciones/suscripciones.routes';
 import materiasRoutes from './modules/materias/materias.routes';
 import tiendaRoutes from './modules/tienda/tienda.routes';
 import gamificacionRoutes from './modules/gamificacion/gamificacion.routes';
+import comunidadRoutes from './modules/comunidad/comunidad.routes';
 
 const app = express();
 
@@ -47,6 +48,7 @@ app.use('/api/suscripciones', suscripcionesRoutes);
 app.use('/api/materias', verifyToken, requireRole(['ESTUDIANTE']), materiasRoutes);
 app.use('/api/tienda', tiendaRoutes);
 app.use('/api/gamificacion', gamificacionRoutes);
+app.use('/api/comunidad', comunidadRoutes);
 
 app.use(errorHandler);
 

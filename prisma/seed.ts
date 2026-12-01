@@ -82,6 +82,26 @@ async function main() {
   }
 
   console.log('Seed ejecutado correctamente.');
+
+  // 4. Categorías Globales de Trivia
+  const categorias = [
+    { nombre: 'Matemática', descripcion: 'Álgebra, análisis, lógica y estadística' },
+    { nombre: 'Programación', descripcion: 'Algoritmos, estructuras de datos, bases de datos y desarrollo web' },
+    { nombre: 'Física', descripcion: 'Mecánica, termodinámica, electromagnetismo y óptica' },
+    { nombre: 'Química', descripcion: 'Química general, orgánica e inorgánica' },
+    { nombre: 'Historia y Geografía', descripcion: 'Historia universal, argentina y geografía política' },
+    { nombre: 'Ciencias Biológicas', descripcion: 'Biología celular, anatomía y ecología' },
+    { nombre: 'Cultura General', descripcion: 'Arte, literatura, filosofía y actualidad' },
+  ];
+
+  for (const cat of categorias) {
+    await prisma.categoria_trivia.upsert({
+      where: { nombre: cat.nombre },
+      update: {},
+      create: cat,
+    });
+  }
+
 }
 
 main()
