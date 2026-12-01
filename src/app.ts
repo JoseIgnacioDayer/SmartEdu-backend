@@ -5,11 +5,13 @@ import rateLimit from 'express-rate-limit';
 import { prisma } from './config/db';
 import { env } from './config/env';
 import { errorHandler } from './middlewares/error.middleware';
-import authRoutes from './modules/auth/auth.routes';
 import { verifyToken } from './middlewares/auth.middleware';
 import { requireRole } from './middlewares/role.middleware';
+import authRoutes from './modules/auth/auth.routes';
 import suscripcionesRoutes from './modules/suscripciones/suscripciones.routes';
 import materiasRoutes from './modules/materias/materias.routes';
+import tiendaRoutes from './modules/tienda/tienda.routes';
+import gamificacionRoutes from './modules/gamificacion/gamificacion.routes';
 
 const app = express();
 
@@ -43,6 +45,8 @@ app.get('/api/health', async (_req, res) => {
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/suscripciones', suscripcionesRoutes);
 app.use('/api/materias', verifyToken, requireRole(['ESTUDIANTE']), materiasRoutes);
+app.use('/api/tienda', tiendaRoutes);
+app.use('/api/gamificacion', gamificacionRoutes);
 
 app.use(errorHandler);
 
