@@ -104,6 +104,7 @@ model estudiante {
   suscripcion                   suscripcion[]
   unidad_cognitiva              unidad_cognitiva[]
   voto_pregunta                 voto_pregunta[]
+  pregunta_trivia               pregunta_trivia[]
 }
 
 model evaluacion_nodo_roadmap {
@@ -154,7 +155,6 @@ model materia {
   nombre          String            @db.VarChar(150)
   descripcion     String?
   estudiante      estudiante        @relation(fields: [estudiante_id], references: [usuario_id], onDelete: Cascade, onUpdate: NoAction)
-  pregunta_trivia pregunta_trivia[]
   roadmap         roadmap[]
 
   @@index([estudiante_id], map: "idx_materia_estudiante")
@@ -297,20 +297,30 @@ model pregunta_partida {
   @@unique([partida_id, pregunta_trivia_id])
 }
 
+model categoria_trivia {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre          String            @unique @db.VarChar(100)
+  descripcion     String?
+  activa          Boolean           @default(true)
+  pregunta_trivia pregunta_trivia[]
+}
+
 model pregunta_trivia {
   id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  materia_id         String             @db.Uuid
+  categoria_id       String             @db.Uuid
+  creador_id         String?            @db.Uuid
   enunciado          String
   opciones           Json
   respuesta_correcta String             @db.Char(1)
   generado_por       rol_emisor
   aprobada           Boolean            @default(false)
+  categoria_trivia   categoria_trivia   @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
+  creador            estudiante?        @relation(fields: [creador_id], references: [usuario_id], onDelete: SetNull)
   pregunta_partida   pregunta_partida[]
-  materia            materia            @relation(fields: [materia_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   reporte_pregunta   reporte_pregunta[]
   voto_pregunta      voto_pregunta[]
 
-  @@index([materia_id], map: "idx_pregunta_trivia_materia")
+  @@index([categoria_id], map: "idx_pregunta_trivia_categoria")
 }
 
 model recurso_recomendado {
