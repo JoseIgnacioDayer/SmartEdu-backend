@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const createPreguntaSchema = z.object({
-  categoria_id: z.string().uuid('ID de categoría inválido'),
+  categoria_id: z.uuid('ID de categoría inválido'),
   enunciado: z.string().trim().min(10, 'El enunciado debe tener al menos 10 caracteres').max(1000),
   opciones: z.object({
     A: z.string().trim().min(1, 'La opción A es obligatoria'),

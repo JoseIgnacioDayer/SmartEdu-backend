@@ -9,14 +9,14 @@ const passwordRule = z
 export const registerSchema = z.object({
   nombre_usuario: z.string().trim().min(3, 'Mínimo 3 caracteres').max(100),
   nombre: z.string().trim().min(2, 'Ingresá tu nombre completo').max(150),
-  mail: z.string().trim().toLowerCase().email('Formato de email inválido'),
+  mail: z.email('Formato de email inválido').trim().toLowerCase(),
   contrasenia: passwordRule,
   edad: z.number().int().min(5).max(120).optional(),
   provincia: z.string().trim().max(100).optional(),
 });
 
 export const loginSchema = z.object({
-  mail: z.string().trim().toLowerCase().email('Email inválido'),
+  mail: z.email('Email inválido').trim().toLowerCase(),
   contrasenia: z.string().min(1, 'Ingresá tu contraseña'),
 });
 

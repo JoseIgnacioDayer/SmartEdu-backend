@@ -19,26 +19,26 @@ export class MateriasService {
 
   // getOne: obtiene una materia puntual con sus roadmaps
   static async getOne(id: string, estudianteId: string) {
-    const materia = await prisma.materia.findFirst({
-      where: { id, estudiante_id: estudianteId },
-      include: {
-        roadmap: {
-          orderBy: { fecha_creacion: 'desc' },
+      const materia = await prisma.materia.findFirst({
+        where: { id, estudiante_id: estudianteId },
+        include: {
+          roadmap: {
+            orderBy: { fecha_creacion: 'desc' },
+          },
+          _count: {
+            select: { roadmap: true },
+          },
         },
-        _count: {
-          select: { pregunta_trivia: true },
-        },
-      },
-    });
+      });
 
-    if (!materia) {
-      const error: any = new Error('Materia no encontrada');
-      error.status = 404;
-      throw error;
+      if (!materia) {
+        const error: any = new Error('Materia no encontrada');
+        error.status = 404;
+        throw error;
+      }
+
+      return materia;
     }
-
-    return materia;
-  }
 
   // create: crea una materia nueva para el estudiante
   static async create(estudianteId: string, data: { nombre: string; descripcion?: string }) {

@@ -17,7 +17,7 @@ export class AuthController {
       }
 
       const result = await AuthService.register(parsed.data);
-      res.status(201).json({ ok: true, ...result });
+      res.status(201).json({ ok: true, ...result }); // Verificar si devuelve contraseña
     } catch (error) {
       next(error);
     }
